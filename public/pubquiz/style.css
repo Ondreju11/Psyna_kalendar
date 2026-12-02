@@ -1,30 +1,36 @@
-/* Layout: jeden sloupec jako odpovědní arch, čísla otázek v levém okraji,
-   odpovědi barvou modré propisky. */
+/* Layout: jeden sloupec, každé téma je samostatný arch. Modrá propiska jen tam,
+   kde člověk píše (odpovědi, zaškrtnutí), zbytek v klidných neutrálních tónech.
+   Rozestupy na mřížce 4 px. Směr podle skillu unslop (Damir Sokolovsky, CC BY 4.0). */
 :root {
   --paper: #eef0ec;
   --sheet: #fbfbf9;
+  --raised: #f0f1ed;
   --ink: #1b1f24;
   --muted: #5b646e;
-  --rule: #dcdfd8;
+  --faint: #7a828b;
+  --rule: #e1e3de;
   --pen: #2443b5;
-  --pen-soft: #e5eafb;
+  --pen-soft: #e8ecfb;
   --on-pen: #ffffff;
   --danger: #b3261e;
   --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --font-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #121418;
-    --sheet: #1a1d22;
+    --sheet: #191c21;
+    --raised: #22262c;
     --ink: #e8eae6;
-    --muted: #9aa2ab;
-    --rule: #2c3138;
+    --muted: #a2a9b1;
+    --faint: #848b94;
+    --rule: #2a2f36;
     --pen: #93a9ff;
-    --pen-soft: #222b48;
+    --pen-soft: #212a45;
     --on-pen: #0d1430;
     --danger: #ff8a80;
     color-scheme: dark;
@@ -44,8 +50,8 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 1.0625rem;
-  line-height: 1.55;
+  font-size: 16px;
+  line-height: 24px;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -68,41 +74,42 @@ body {
 .progress-inner {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
-  width: min(760px, 100%);
+  gap: 16px;
+  width: min(720px, 100%);
   margin: 0 auto;
-  padding-block: 0.55rem;
+  padding-block: 8px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
 .progress-inner strong {
   color: var(--ink);
+  font-family: var(--font-mono);
   font-weight: 500;
 }
 
 .progress-track {
-  height: 3px;
+  height: 2px;
 }
 
 .progress-fill {
   width: 0;
   height: 100%;
   background: var(--pen);
-  transition: width 0.3s ease;
+  transition: width 300ms var(--ease);
 }
 
 /* Stránka */
 .page {
   display: grid;
-  gap: 2.5rem;
-  width: min(760px, 100%);
+  gap: 40px;
+  width: min(720px, 100%);
   margin: 0 auto;
-  padding-block: 3rem 4rem;
+  padding-block: 48px 64px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
@@ -110,50 +117,50 @@ body {
 .eyebrow {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--pen);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
 }
 
 h1,
 h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1;
+  font-weight: 600;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(3.4rem, 14vw, 6rem);
-  letter-spacing: -0.04em;
+  font-size: clamp(48px, 13vw, 80px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
 }
 
 .intro {
   display: grid;
-  gap: 1.1rem;
+  gap: 16px;
   max-width: 62ch;
 }
 
 .lede {
   margin: 0;
-  font-size: 1.2rem;
-  line-height: 1.5;
+  font-size: 19px;
+  line-height: 28px;
 }
 
 .rules {
   display: grid;
-  gap: 0.6rem;
-  margin: 0.4rem 0 0;
+  gap: 8px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
   color: var(--muted);
+  font-size: 15px;
+  line-height: 22px;
 }
 
 .rules li {
-  padding-left: 1rem;
+  padding-left: 12px;
   border-left: 2px solid var(--rule);
 }
 
@@ -162,19 +169,23 @@ h1 {
   font-weight: 600;
 }
 
-/* Arch */
+/* Formulář: jméno, témata a odeslání pod sebou */
 .sheet {
   display: grid;
-  gap: 2.5rem;
+  gap: 24px;
+}
+
+.name-field,
+.round {
   background: var(--sheet);
   border: 1px solid var(--rule);
-  border-radius: 14px;
-  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border-radius: 16px;
+  padding: 24px 32px;
 }
 
 .name-field {
   display: grid;
-  gap: 0.3rem;
+  gap: 4px;
 }
 
 .name-field label {
@@ -193,27 +204,29 @@ textarea {
 .name-field input,
 .answer {
   border: 0;
-  border-bottom: 1.5px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
   border-radius: 0;
-  padding: 0.35rem 0;
-  font-size: 1.15rem;
-  transition: border-color 0.15s;
+  padding: 4px 0 8px;
+  font-size: 18px;
+  line-height: 28px;
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
 }
 
 .name-field input:focus,
 .answer:focus {
   outline: none;
   border-bottom-color: var(--pen);
-  box-shadow: 0 1.5px 0 var(--pen);
+  box-shadow: 0 1px 0 var(--pen);
 }
 
 ::placeholder {
-  color: var(--muted);
-  opacity: 0.6;
+  color: var(--faint);
+  opacity: 0.7;
 }
 
 .load-state {
   margin: 0;
+  padding: 24px 32px;
   color: var(--muted);
 }
 
@@ -223,29 +236,32 @@ textarea {
 
 .quiz {
   display: grid;
-  gap: 3rem;
+  gap: 24px;
 }
 
+/* Téma */
 .round {
   display: grid;
-  gap: 0.75rem;
+  gap: 8px;
 }
 
 .round-head {
   display: grid;
-  gap: 0.35rem;
+  gap: 4px;
+  padding-bottom: 8px;
 }
 
 .round-no {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--muted);
 }
 
 .round-head h2 {
-  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  font-size: clamp(26px, 6vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .questions {
@@ -256,93 +272,97 @@ textarea {
 
 .question {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
-  gap: 0.75rem;
-  padding-block: 1.4rem;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 20px;
   border-top: 1px solid var(--rule);
+}
+
+.question:last-child {
+  padding-bottom: 4px;
 }
 
 .q-no {
   display: grid;
   place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border: 1.5px solid var(--rule);
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--rule);
   border-radius: 50%;
   font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--muted);
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  font-size: 12px;
+  color: var(--faint);
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
 }
 
 .question.is-answered .q-no {
-  background: var(--pen);
-  border-color: var(--pen);
-  color: var(--on-pen);
+  background: var(--raised);
+  color: var(--ink);
 }
 
 .q-body {
   display: grid;
-  gap: 0.8rem;
+  gap: 12px;
   min-width: 0;
 }
 
 .prompt {
   margin: 0;
-  font-size: 1.1rem;
+  padding-top: 2px;
+  font-size: 17px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 26px;
   max-width: 62ch;
 }
 
 .tag {
   display: inline-block;
-  margin-right: 0.5rem;
-  padding: 0.05rem 0.45rem;
-  border: 1px solid var(--pen);
+  margin-right: 8px;
+  padding: 0 6px;
   border-radius: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--pen);
-  vertical-align: 0.15em;
+  background: var(--raised);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--muted);
+  vertical-align: 2px;
 }
 
 .media-image {
   display: block;
   max-width: 100%;
-  max-height: 22rem;
+  max-height: 352px;
   border-radius: 8px;
 }
 
 .media-link {
   justify-self: start;
-  color: var(--pen);
-  font-weight: 600;
-  text-underline-offset: 3px;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 4px;
 }
 
 /* ABCD */
 .choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
 }
 
 .choice {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.6rem 0.8rem;
-  border: 1.5px solid var(--rule);
-  border-radius: 10px;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
   cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
 }
 
 .choice:hover {
-  border-color: var(--muted);
+  border-color: var(--faint);
 }
 
 .choice:has(input:checked) {
@@ -365,8 +385,8 @@ textarea {
 .choice-letter {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--muted);
+  font-size: 13px;
+  color: var(--faint);
 }
 
 .choice:has(input:checked) .choice-letter,
@@ -382,8 +402,8 @@ textarea {
 .estimate {
   display: flex;
   align-items: baseline;
-  gap: 0.6rem;
-  max-width: 22rem;
+  gap: 8px;
+  max-width: 352px;
 }
 
 .unit {
@@ -391,68 +411,83 @@ textarea {
   color: var(--muted);
 }
 
-/* Zpětná vazba k otázce */
+/* Hodnocení otázky: vždy vidět, ale tiše */
 .feedback {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.1rem;
-  font-size: 0.875rem;
-  color: var(--muted);
+  gap: 8px 16px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--faint);
 }
 
 .segments {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 8px;
 }
 
-.segments-label {
-  margin-right: 0.3rem;
+.segments-group {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
 }
 
 .segment span {
   display: block;
-  padding: 0.2rem 0.6rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
+  padding: 0 8px;
+  border-radius: 6px;
   cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
 }
 
 .segment span:hover {
-  border-color: var(--muted);
+  color: var(--ink);
 }
 
 .segment input:checked + span {
-  border-color: var(--pen);
   background: var(--pen-soft);
   color: var(--pen);
 }
 
 .segment input:focus-visible + span {
   outline: 2px solid var(--pen);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 .flag {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 4px;
   cursor: pointer;
 }
 
+.flag:hover {
+  color: var(--ink);
+}
+
 .flag input {
-  width: 1rem;
-  height: 1rem;
+  width: 14px;
+  height: 14px;
   margin: 0;
   accent-color: var(--pen);
 }
 
 .comment summary {
   cursor: pointer;
+  list-style: none;
   text-decoration: underline dotted;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+}
+
+.comment summary::-webkit-details-marker {
+  display: none;
+}
+
+.comment summary:hover {
+  color: var(--ink);
 }
 
 .comment[open] {
@@ -461,36 +496,37 @@ textarea {
 
 .comment textarea {
   display: block;
-  margin-top: 0.5rem;
-  padding: 0.5rem 0.65rem;
+  margin-top: 8px;
+  padding: 8px 12px;
   border: 1px solid var(--rule);
   border-radius: 8px;
-  font-size: 0.95rem;
+  font-size: 15px;
+  line-height: 22px;
   resize: vertical;
 }
 
 /* Odeslání */
 .submit-area {
   display: grid;
-  gap: 0.75rem;
+  gap: 12px;
   justify-items: start;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--rule);
+  padding-top: 8px;
 }
 
 .submit {
-  padding: 0.85rem 1.6rem;
+  height: 48px;
+  padding: 0 24px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--pen);
   color: var(--on-pen);
-  font: 600 1.05rem var(--font-body);
+  font: 600 16px var(--font-body);
   cursor: pointer;
-  transition: transform 0.1s;
+  transition: transform 150ms var(--ease), opacity 150ms var(--ease);
 }
 
 .submit:active {
-  transform: translateY(1px);
+  transform: scale(0.98);
 }
 
 .submit:disabled {
@@ -500,7 +536,7 @@ textarea {
 
 .status {
   margin: 0;
-  min-height: 1.5em;
+  min-height: 24px;
   max-width: 60ch;
   color: var(--muted);
 }
@@ -520,10 +556,10 @@ textarea {
 /* Hotovo */
 .done {
   display: grid;
-  gap: 1rem;
+  gap: 16px;
   justify-items: start;
   max-width: 52ch;
-  padding-block: 2rem;
+  padding-block: 32px;
 }
 
 .done:focus {
@@ -531,12 +567,15 @@ textarea {
 }
 
 .done h2 {
-  font-size: clamp(2.4rem, 9vw, 3.6rem);
+  font-size: clamp(40px, 9vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 
 .done p:not(.eyebrow) {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 18px;
+  line-height: 28px;
 }
 
 .link-button {
@@ -545,16 +584,16 @@ textarea {
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 14px;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 
-@media (max-width: 480px) {
-  .question {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
+@media (max-width: 560px) {
+  .name-field,
+  .round {
+    padding: 20px 16px;
   }
 }
 

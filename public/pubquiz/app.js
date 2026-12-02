@@ -140,7 +140,8 @@ function feedbackHtml(question, saved) {
     question.kind === "estimate"
       ? ""
       : `<div class="segments" role="radiogroup" aria-label="Obtížnost otázky ${question.label}">
-          <span class="segments-label" aria-hidden="true">Obtížnost</span>${difficulty}
+          <span aria-hidden="true">Obtížnost</span>
+          <span class="segments-group">${difficulty}</span>
         </div>
         <label class="flag"><input type="checkbox" data-field="guessed" ${saved.guessed ? "checked" : ""} /> Hádal/a jsem</label>`;
 
