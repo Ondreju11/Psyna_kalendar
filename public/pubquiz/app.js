@@ -83,7 +83,7 @@ function setStatus(message, state = "") {
 }
 
 function pluralQuestions(count) {
-  if (count === 1) return "1 otázka";
+  if (count === 1) return "1 otázku";
   if (count < 5) return `${count} otázky`;
   return `${count} otázek`;
 }
@@ -292,7 +292,7 @@ form.addEventListener("submit", async (event) => {
 
   const name = draft.name.replace(/\s+/g, " ").trim();
   if (!name) {
-    setStatus("Napiš prosím nahoru své jméno nebo přezdívku.", "error");
+    setStatus("Vyplň prosím nahoře jméno nebo přezdívku.", "error");
     nameInput.focus();
     return;
   }
@@ -313,7 +313,7 @@ form.addEventListener("submit", async (event) => {
   if (unanswered && !confirmUnanswered) {
     confirmUnanswered = true;
     setStatus(
-      `Bez odpovědi: ${pluralQuestions(unanswered)}. Nevadí, i to nám pomůže. Kliknutím znovu odpovědi odešleš.`,
+      `Ještě jsi nevyplnil/a ${pluralQuestions(unanswered)}. Nevadí, i prázdná odpověď nám pomůže. Pro odeslání klikni ještě jednou.`,
     );
     submitButton.textContent = "Odeslat i tak";
     return;
@@ -351,7 +351,7 @@ form.addEventListener("submit", async (event) => {
 
     if (error) {
       console.error("Submit failed:", error);
-      setStatus("Odpovědi se nepodařilo uložit. Nic se neztratilo, zkus to prosím za chvíli znovu.", "error");
+      setStatus("Odpovědi se nepodařilo odeslat. Zůstaly uložené v prohlížeči, zkus to prosím za chvíli znovu.", "error");
       return;
     }
 
@@ -360,7 +360,7 @@ form.addEventListener("submit", async (event) => {
     showDone();
   } catch (error) {
     console.error("Unexpected submit failure:", error);
-    setStatus("Nepodařilo se spojit se serverem. Odpovědi zůstaly uložené, zkus to prosím znovu.", "error");
+    setStatus("Nepodařilo se připojit k serveru. Odpovědi zůstaly uložené, zkus to prosím znovu.", "error");
   } finally {
     submitButton.disabled = false;
     submitButton.textContent = confirmUnanswered ? "Odeslat i tak" : "Odeslat odpovědi";
