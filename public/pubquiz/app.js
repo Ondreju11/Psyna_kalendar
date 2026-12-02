@@ -134,18 +134,19 @@ function feedbackHtml(question, saved) {
       </label>`,
   ).join("");
 
-  // U tipovačky se hádá vždycky, proto tam "hádal/a jsem" není.
-  const guessed =
+  // U tipovačky se hádá vždycky a obtížnost ukáže přesnost odhadů,
+  // proto tam obtížnost ani "hádal/a jsem" není.
+  const ratings =
     question.kind === "estimate"
       ? ""
-      : `<label class="flag"><input type="checkbox" data-field="guessed" ${saved.guessed ? "checked" : ""} /> Hádal/a jsem</label>`;
+      : `<div class="segments" role="radiogroup" aria-label="Obtížnost otázky ${question.label}">
+          <span class="segments-label" aria-hidden="true">Obtížnost</span>${difficulty}
+        </div>
+        <label class="flag"><input type="checkbox" data-field="guessed" ${saved.guessed ? "checked" : ""} /> Hádal/a jsem</label>`;
 
   return `
     <div class="feedback">
-      <div class="segments" role="radiogroup" aria-label="Obtížnost otázky ${question.label}">
-        <span class="segments-label" aria-hidden="true">Obtížnost</span>${difficulty}
-      </div>
-      ${guessed}
+      ${ratings}
       <label class="flag"><input type="checkbox" data-field="unclear" ${saved.unclear ? "checked" : ""} /> Nejasné zadání</label>
       <details class="comment" ${saved.comment ? "open" : ""}>
         <summary>Komentář</summary>
@@ -328,7 +329,7 @@ form.addEventListener("submit", async (event) => {
     return {
       no: question.no,
       answer,
-      difficulty: saved.difficulty ?? null,
+      difficulty: question.kind !== "estimate" ? (saved.difficulty ?? null) : null,
       guessed: question.kind !== "estimate" && Boolean(saved.guessed),
       unclear: Boolean(saved.unclear),
       comment: String(saved.comment ?? "").trim(),
