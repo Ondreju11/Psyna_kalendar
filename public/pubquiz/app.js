@@ -1,0 +1,380 @@
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://jlflfwjmtaxmnuzmupne.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_O7FLqxVxwnsBqRMoNS-fjQ_h2jETQuO";
+// Otázky i správné odpovědi jsou v databázi (pubquiz/questions.sql).
+const QUIZ_SLUG = "pubquiz-pilot";
+const DRAFT_KEY = `${QUIZ_SLUG}-draft`;
+const DONE_KEY = `${QUIZ_SLUG}-done`;
+const DIFFICULTY = ["Lehká", "Střední", "Těžká"];
+const LETTERS = "ABCDEFGH";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+});
+
+const form = document.querySelector("#quiz-form");
+const nameInput = document.querySelector("#respondent-name");
+const honeypotInput = document.querySelector("#website");
+const quizElement = document.querySelector("#quiz");
+const loadStateElement = document.querySelector("#load-state");
+const submitArea = document.querySelector("#submit-area");
+const submitButton = document.querySelector("#submit-button");
+const statusElement = document.querySelector("#form-status");
+const progressElement = document.querySelector("#progress");
+const progressCount = document.querySelector("#progress-count");
+const progressFill = document.querySelector("#progress-fill");
+const doneElement = document.querySelector("#done");
+const introElement = document.querySelector(".intro");
+
+let questions = [];
+let draft = loadDraft();
+let confirmUnanswered = false;
+
+// Úložiště může být zablokované (anonymní okno), stránka pak funguje bez něj.
+function readStorage(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // bez uložení konceptu
+  }
+}
+
+function newDraft() {
+  return { submissionId: crypto.randomUUID(), name: "", startedAt: null, answers: {} };
+}
+
+function loadDraft() {
+  const saved = readStorage(DRAFT_KEY);
+  return saved?.submissionId && saved.answers ? saved : newDraft();
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char],
+  );
+}
+
+// "1 200,5" -> "1200.5"; prázdné nebo nečíselné -> null
+function parseEstimate(value) {
+  const normalized = String(value ?? "").replace(/\s/g, "").replace(",", ".");
+  return /^-?\d+(\.\d+)?$/.test(normalized) ? normalized : null;
+}
+
+function isAnswered(question) {
+  return String(draft.answers[question.no]?.answer ?? "").trim() !== "";
+}
+
+function setStatus(message, state = "") {
+  statusElement.textContent = message;
+  if (state) statusElement.dataset.state = state;
+  else delete statusElement.dataset.state;
+}
+
+function pluralQuestions(count) {
+  if (count === 1) return "1 otázka";
+  if (count < 5) return `${count} otázky`;
+  return `${count} otázek`;
+}
+
+function answerHtml(question, saved) {
+  const id = `q${question.no}`;
+
+  if (question.kind === "choice") {
+    const options = (question.options ?? [])
+      .map((option, index) => {
+        const letter = LETTERS[index];
+        return `
+          <label class="choice">
+            <input type="radio" name="${id}-answer" value="${letter}" data-field="answer"
+              ${saved.answer === letter ? "checked" : ""} />
+            <span class="choice-letter">${letter}</span>
+            <span class="choice-text">${escapeHtml(option)}</span>
+          </label>`;
+      })
+      .join("");
+    return `<div class="choices" role="radiogroup" aria-labelledby="${id}-prompt">${options}</div>`;
+  }
+
+  if (question.kind === "estimate") {
+    return `
+      <div class="estimate">
+        <input id="${id}-answer" class="answer" type="text" inputmode="decimal" autocomplete="off"
+          maxlength="30" placeholder="Tvůj odhad, třeba 1200" data-field="answer"
+          aria-labelledby="${id}-prompt" value="${escapeHtml(saved.answer)}" />
+        ${question.unit ? `<span class="unit">${escapeHtml(question.unit)}</span>` : ""}
+      </div>`;
+  }
+
+  return `
+    <input id="${id}-answer" class="answer" type="text" autocomplete="off" maxlength="200"
+      placeholder="Odpověď" data-field="answer" aria-labelledby="${id}-prompt"
+      value="${escapeHtml(saved.answer)}" />`;
+}
+
+function feedbackHtml(question, saved) {
+  const id = `q${question.no}`;
+  const difficulty = DIFFICULTY.map(
+    (label, index) => `
+      <label class="segment">
+        <input type="radio" name="${id}-difficulty" value="${index + 1}" data-field="difficulty"
+          ${saved.difficulty === index + 1 ? "checked" : ""} />
+        <span>${label}</span>
+      </label>`,
+  ).join("");
+
+  // U tipovačky se hádá vždycky, proto tam "hádal/a jsem" není.
+  const guessed =
+    question.kind === "estimate"
+      ? ""
+      : `<label class="flag"><input type="checkbox" data-field="guessed" ${saved.guessed ? "checked" : ""} /> Hádal/a jsem</label>`;
+
+  return `
+    <div class="feedback">
+      <div class="segments" role="radiogroup" aria-label="Obtížnost otázky ${question.label}">
+        <span class="segments-label" aria-hidden="true">Obtížnost</span>${difficulty}
+      </div>
+      ${guessed}
+      <label class="flag"><input type="checkbox" data-field="unclear" ${saved.unclear ? "checked" : ""} /> Nejasné zadání</label>
+      <details class="comment" ${saved.comment ? "open" : ""}>
+        <summary>Komentář</summary>
+        <textarea rows="2" maxlength="1000" data-field="comment"
+          aria-label="Komentář k otázce ${question.label}"
+          placeholder="Co tě na otázce zarazilo?">${escapeHtml(saved.comment)}</textarea>
+      </details>
+    </div>`;
+}
+
+// Obrázek se ukáže rovnou, audio a video se otevře v nové záložce.
+function mediaHtml(url) {
+  if (!/^https:\/\//.test(url ?? "")) return "";
+  if (/\.(png|jpe?g|gif|webp|avif|svg)(\?.*)?$/i.test(url)) {
+    return `<img class="media-image" src="${escapeHtml(url)}" alt="Obrázek k otázce" loading="lazy" />`;
+  }
+  return `<a class="media-link" href="${escapeHtml(url)}" target="_blank" rel="noreferrer">Přehrát ukázku ↗</a>`;
+}
+
+function questionHtml(question, index) {
+  const saved = draft.answers[question.no] ?? {};
+  const tag = question.kind === "estimate" ? `<span class="tag">Tipovačka</span>` : "";
+  return `
+    <li class="question${isAnswered(question) ? " is-answered" : ""}" data-no="${question.no}">
+      <span class="q-no" aria-hidden="true">${index}</span>
+      <div class="q-body">
+        <p class="prompt" id="q${question.no}-prompt">${tag}${escapeHtml(question.prompt)}</p>
+        ${mediaHtml(question.media)}
+        ${answerHtml(question, saved)}
+        ${feedbackHtml(question, saved)}
+      </div>
+    </li>`;
+}
+
+// Otázky jdou v pořadí; každé nové téma začíná novou sekci.
+function renderQuiz() {
+  const rounds = [];
+  for (const question of questions) {
+    const round = rounds.at(-1);
+    if (round && round.topic === question.topic) round.items.push(question);
+    else rounds.push({ topic: question.topic, items: [question] });
+  }
+
+  rounds.forEach((round, roundIndex) =>
+    round.items.forEach((question, index) => {
+      question.label = `${roundIndex + 1}.${index + 1}`;
+    }),
+  );
+
+  quizElement.innerHTML = rounds
+    .map(
+      (round, roundIndex) => `
+        <section class="round" aria-labelledby="round-${roundIndex}">
+          <header class="round-head">
+            <span class="round-no">Téma ${roundIndex + 1}</span>
+            <h2 id="round-${roundIndex}">${escapeHtml(round.topic)}</h2>
+          </header>
+          <ol class="questions">
+            ${round.items.map((question, index) => questionHtml(question, index + 1)).join("")}
+          </ol>
+        </section>`,
+    )
+    .join("");
+}
+
+function updateProgress() {
+  const answered = questions.filter(isAnswered).length;
+  progressCount.textContent = `${answered} / ${questions.length}`;
+  progressFill.style.width = `${questions.length ? (answered / questions.length) * 100 : 0}%`;
+}
+
+function saveDraft() {
+  draft.startedAt ??= Date.now();
+  confirmUnanswered = false;
+  submitButton.textContent = "Odeslat odpovědi";
+  writeStorage(DRAFT_KEY, draft);
+  updateProgress();
+}
+
+function onFieldChange(event) {
+  const field = event.target.dataset.field;
+  const item = event.target.closest("[data-no]");
+  if (!field || !item) return;
+
+  const entry = (draft.answers[item.dataset.no] ??= {});
+  if (event.target.type === "checkbox") entry[field] = event.target.checked;
+  else if (field === "difficulty") entry[field] = Number(event.target.value);
+  else entry[field] = event.target.value;
+
+  if (field === "answer") {
+    item.classList.toggle("is-answered", String(entry.answer).trim() !== "");
+  }
+  saveDraft();
+}
+
+function showDone() {
+  introElement.hidden = true;
+  form.hidden = true;
+  progressElement.hidden = true;
+  doneElement.hidden = false;
+  doneElement.focus();
+  window.scrollTo({ top: 0 });
+}
+
+async function loadQuestions() {
+  const { data, error } = await supabase.rpc("get_quiz_questions", {
+    target_quiz_slug: QUIZ_SLUG,
+  });
+
+  if (error) {
+    console.error("Failed to load questions:", error);
+    loadStateElement.textContent = "Otázky se nepodařilo načíst. Zkus prosím obnovit stránku.";
+    loadStateElement.dataset.state = "error";
+    return;
+  }
+
+  if (!Array.isArray(data) || data.length === 0) {
+    loadStateElement.textContent = "Otázky ještě nejsou připravené. Zkus to prosím později.";
+    return;
+  }
+
+  questions = data;
+  renderQuiz();
+  updateProgress();
+  progressElement.hidden = false;
+  submitArea.hidden = false;
+}
+
+nameInput.value = draft.name;
+nameInput.addEventListener("input", () => {
+  draft.name = nameInput.value;
+  saveDraft();
+});
+quizElement.addEventListener("input", onFieldChange);
+quizElement.addEventListener("change", onFieldChange);
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (honeypotInput.value.trim()) {
+    setStatus("Formulář nebylo možné odeslat.", "error");
+    return;
+  }
+
+  const name = draft.name.replace(/\s+/g, " ").trim();
+  if (!name) {
+    setStatus("Napiš prosím nahoru své jméno nebo přezdívku.", "error");
+    nameInput.focus();
+    return;
+  }
+
+  const badEstimate = questions.find(
+    (question) =>
+      question.kind === "estimate" &&
+      isAnswered(question) &&
+      parseEstimate(draft.answers[question.no].answer) === null,
+  );
+  if (badEstimate) {
+    setStatus(`U otázky ${badEstimate.label} napiš odhad jako číslo, třeba 1200.`, "error");
+    document.querySelector(`#q${badEstimate.no}-answer`)?.focus();
+    return;
+  }
+
+  const unanswered = questions.filter((question) => !isAnswered(question)).length;
+  if (unanswered && !confirmUnanswered) {
+    confirmUnanswered = true;
+    setStatus(
+      `Bez odpovědi: ${pluralQuestions(unanswered)}. Nevadí, i to nám pomůže. Kliknutím znovu odpovědi odešleš.`,
+    );
+    submitButton.textContent = "Odeslat i tak";
+    return;
+  }
+
+  const answers = questions.map((question) => {
+    const saved = draft.answers[question.no] ?? {};
+    const answer =
+      question.kind === "estimate"
+        ? (parseEstimate(saved.answer) ?? "")
+        : String(saved.answer ?? "").trim();
+    return {
+      no: question.no,
+      answer,
+      difficulty: saved.difficulty ?? null,
+      guessed: question.kind !== "estimate" && Boolean(saved.guessed),
+      unclear: Boolean(saved.unclear),
+      comment: String(saved.comment ?? "").trim(),
+    };
+  });
+
+  submitButton.disabled = true;
+  submitButton.textContent = "Odesílám…";
+  setStatus("");
+
+  try {
+    // Stejné submissionId při opakovaném pokusu nevytvoří duplikát.
+    const { error } = await supabase.rpc("submit_quiz", {
+      submission_id: draft.submissionId,
+      target_quiz_slug: QUIZ_SLUG,
+      respondent_name: name,
+      duration_seconds: draft.startedAt ? Math.round((Date.now() - draft.startedAt) / 1000) : null,
+      answers,
+    });
+
+    if (error) {
+      console.error("Submit failed:", error);
+      setStatus("Odpovědi se nepodařilo uložit. Nic se neztratilo, zkus to prosím za chvíli znovu.", "error");
+      return;
+    }
+
+    writeStorage(DONE_KEY, true);
+    writeStorage(DRAFT_KEY, null);
+    showDone();
+  } catch (error) {
+    console.error("Unexpected submit failure:", error);
+    setStatus("Nepodařilo se spojit se serverem. Odpovědi zůstaly uložené, zkus to prosím znovu.", "error");
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = confirmUnanswered ? "Odeslat i tak" : "Odeslat odpovědi";
+  }
+});
+
+document.querySelector("#restart").addEventListener("click", () => {
+  writeStorage(DONE_KEY, null);
+  writeStorage(DRAFT_KEY, null);
+  location.reload();
+});
+
+if (readStorage(DONE_KEY)) {
+  showDone();
+} else {
+  void loadQuestions();
+}

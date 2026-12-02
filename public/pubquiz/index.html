@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Pubquiz pilotáž | Psyna</title>
+    <meta
+      name="description"
+      content="Pilotní verze pubquizu spolku Psyna. Vyplň otázky a pomoz nám je vyladit."
+    />
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="progress" id="progress" hidden>
+      <div class="progress-inner">
+        <span>Pubquiz · pilotáž</span>
+        <span><strong id="progress-count">0 / 0</strong> zodpovězeno</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+
+    <main class="page">
+      <header class="intro">
+        <p class="eyebrow">Psyna · pilotáž</p>
+        <h1>Pubquiz</h1>
+        <p class="lede">
+          Než pustíme kvíz naostro, zkoušíme otázky na vás. Zajímá nás, které jsou
+          moc lehké, moc těžké nebo špatně položené.
+        </p>
+        <ul class="rules">
+          <li>
+            <strong>Nic nedohledávej.</strong> Žádný Google ani ChatGPT. Když nevíš,
+            nech políčko prázdné nebo tipni.
+          </li>
+          <li>
+            <strong>Ohodnoť otázky.</strong> U každé můžeš zvolit obtížnost, přiznat,
+            že jsi hádal/a, nebo označit nejasné zadání. Všechno je nepovinné.
+          </li>
+          <li>
+            <strong>Počítej zhruba s půlhodinou.</strong> Rozepsané odpovědi se
+            ukládají v tomhle prohlížeči, takže můžeš odejít a vrátit se.
+          </li>
+        </ul>
+      </header>
+
+      <form class="sheet" id="quiz-form" novalidate>
+        <div class="name-field">
+          <label for="respondent-name">Jméno nebo přezdívka</label>
+          <input
+            id="respondent-name"
+            name="respondentName"
+            type="text"
+            maxlength="80"
+            autocomplete="nickname"
+            placeholder="Ať víme, komu se případně doptat"
+            required
+          />
+        </div>
+
+        <div id="quiz" class="quiz">
+          <p class="load-state" id="load-state">Načítám otázky…</p>
+        </div>
+
+        <div class="honeypot" aria-hidden="true">
+          <label for="website">Web</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="submit-area" id="submit-area" hidden>
+          <button type="submit" class="submit" id="submit-button">Odeslat odpovědi</button>
+          <p class="status" id="form-status" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+
+      <section class="done" id="done" tabindex="-1" hidden>
+        <p class="eyebrow">Odesláno</p>
+        <h2>Díky, odpovědi máme</h2>
+        <p>
+          Správné odpovědi neprozrazujeme, ať nezkazíme kvíz dalším. Uvidíme se na
+          pubquizu!
+        </p>
+        <button type="button" class="link-button" id="restart">Vyplnit znovu</button>
+      </section>
+    </main>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
