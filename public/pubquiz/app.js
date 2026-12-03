@@ -158,9 +158,13 @@ function feedbackHtml(question, saved) {
     </div>`;
 }
 
-// Obrázek se ukáže rovnou, audio a video se otevře v nové záložce.
+// Obrázek a písnička ze Suna se ukážou rovnou, ostatní se otevře v nové záložce.
 function mediaHtml(url) {
   if (!/^https:\/\//.test(url ?? "")) return "";
+  if (/^https:\/\/suno\.com\/embed\/[\w-]+$/.test(url)) {
+    return `<iframe class="media-embed" src="${escapeHtml(url)}" title="Ukázka k otázce"
+      loading="lazy" allow="autoplay; encrypted-media" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+  }
   if (/\.(png|jpe?g|gif|webp|avif|svg)(\?.*)?$/i.test(url)) {
     return `<img class="media-image" src="${escapeHtml(url)}" alt="Obrázek k otázce" loading="lazy" />`;
   }
