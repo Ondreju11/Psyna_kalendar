@@ -27,6 +27,8 @@
     </div>
 
     <main class="page">
+      <button type="button" class="admin-toggle" id="admin-open">admin</button>
+
       <header class="intro">
         <p class="eyebrow">Psyna · pilotáž</p>
         <h1>Pubquiz</h1>
@@ -44,8 +46,8 @@
             že jsi hádal/a, nebo označit nejasné zadání. Všechno je nepovinné.
           </li>
           <li>
-            <strong>Počítej zhruba s půlhodinou.</strong> Rozepsané odpovědi se
-            průběžně ukládají v tomhle prohlížeči, takže můžeš odejít a vrátit se.
+            <strong>Počítej zhruba s půlhodinou.</strong> Odpovědi se průběžně ukládají,
+            i když je ještě neodešleš. Můžeš tak odejít a vrátit se ve stejném prohlížeči.
           </li>
         </ul>
       </header>
@@ -88,7 +90,22 @@
         </p>
         <button type="button" class="link-button" id="restart">Vyplnit znovu</button>
       </section>
+
+      <section class="admin" id="admin" aria-label="Statistiky pilotáže" hidden></section>
     </main>
+
+    <dialog class="admin-login" id="admin-login" aria-labelledby="admin-login-title">
+      <form id="admin-login-form">
+        <h2 id="admin-login-title">Admin</h2>
+        <label for="admin-password">Heslo</label>
+        <input id="admin-password" class="answer" type="password" autocomplete="current-password" required />
+        <p class="status" id="admin-login-status" role="status" aria-live="polite"></p>
+        <div class="admin-login-actions">
+          <button type="button" class="secondary-button" id="admin-cancel">Zrušit</button>
+          <button type="submit" class="submit" id="admin-login-button">Přihlásit</button>
+        </div>
+      </form>
+    </dialog>
 
     <script type="module" src="app.js"></script>
   </body>

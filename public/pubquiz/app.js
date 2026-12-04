@@ -9,6 +9,7 @@ const DRAFT_KEY = `${QUIZ_SLUG}-draft`;
 const DONE_KEY = `${QUIZ_SLUG}-done`;
 const DIFFICULTY = ["Lehká", "Střední", "Těžká"];
 const LETTERS = "ABCDEFGH";
+const REMOTE_SAVE_DELAY_MS = 2000;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -31,6 +32,8 @@ const introElement = document.querySelector(".intro");
 let questions = [];
 let draft = loadDraft();
 let confirmUnanswered = false;
+let remoteDirty = false;
+let remoteTimer = null;
 
 // Úložiště může být zablokované (anonymní okno), stránka pak funguje bez něj.
 function readStorage(key) {
@@ -229,6 +232,62 @@ function saveDraft() {
   submitButton.textContent = "Odeslat odpovědi";
   writeStorage(DRAFT_KEY, draft);
   updateProgress();
+
+  remoteDirty = true;
+  clearTimeout(remoteTimer);
+  remoteTimer = setTimeout(saveRemoteDraft, REMOTE_SAVE_DELAY_MS);
+}
+
+function durationSeconds() {
+  return draft.startedAt ? Math.round((Date.now() - draft.startedAt) / 1000) : null;
+}
+
+// onlyTouched: do průběžného uložení jen otázky, na které už člověk sáhl.
+function buildAnswers(onlyTouched) {
+  return questions
+    .filter((question) => !onlyTouched || draft.answers[question.no])
+    .map((question) => {
+      const saved = draft.answers[question.no] ?? {};
+      const answer =
+        question.kind === "estimate"
+          ? (parseEstimate(saved.answer) ?? "")
+          : String(saved.answer ?? "").trim();
+      return {
+        no: question.no,
+        answer,
+        difficulty: question.kind !== "estimate" ? (saved.difficulty ?? null) : null,
+        guessed: question.kind !== "estimate" && Boolean(saved.guessed),
+        unclear: Boolean(saved.unclear),
+        comment: String(saved.comment ?? "").trim(),
+      };
+    });
+}
+
+// Rozpracované odpovědi se ukládají i do databáze, aby nezmizely, když někdo
+// stránku zavře bez odeslání. keepalive nechá uložení doběhnout i při zavírání.
+function saveRemoteDraft(keepalive = false) {
+  clearTimeout(remoteTimer);
+  if (!remoteDirty || !questions.length) return;
+  remoteDirty = false;
+
+  fetch(`${SUPABASE_URL}/rest/v1/rpc/save_quiz_draft`, {
+    method: "POST",
+    keepalive,
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      submission_id: draft.submissionId,
+      target_quiz_slug: QUIZ_SLUG,
+      respondent_name: draft.name,
+      duration_seconds: durationSeconds(),
+      answers: buildAnswers(true),
+    }),
+  })
+    .then((response) => {
+      if (!response.ok) remoteDirty = true;
+    })
+    .catch(() => {
+      remoteDirty = true;
+    });
 }
 
 function onFieldChange(event) {
@@ -325,21 +384,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
-  const answers = questions.map((question) => {
-    const saved = draft.answers[question.no] ?? {};
-    const answer =
-      question.kind === "estimate"
-        ? (parseEstimate(saved.answer) ?? "")
-        : String(saved.answer ?? "").trim();
-    return {
-      no: question.no,
-      answer,
-      difficulty: question.kind !== "estimate" ? (saved.difficulty ?? null) : null,
-      guessed: question.kind !== "estimate" && Boolean(saved.guessed),
-      unclear: Boolean(saved.unclear),
-      comment: String(saved.comment ?? "").trim(),
-    };
-  });
+  const answers = buildAnswers(false);
 
   submitButton.disabled = true;
   submitButton.textContent = "Odesílám…";
@@ -351,7 +396,7 @@ form.addEventListener("submit", async (event) => {
       submission_id: draft.submissionId,
       target_quiz_slug: QUIZ_SLUG,
       respondent_name: name,
-      duration_seconds: draft.startedAt ? Math.round((Date.now() - draft.startedAt) / 1000) : null,
+      duration_seconds: durationSeconds(),
       answers,
     });
 
@@ -361,6 +406,8 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
+    remoteDirty = false;
+    clearTimeout(remoteTimer);
     writeStorage(DONE_KEY, true);
     writeStorage(DRAFT_KEY, null);
     showDone();
@@ -371,6 +418,17 @@ form.addEventListener("submit", async (event) => {
     submitButton.disabled = false;
     submitButton.textContent = confirmUnanswered ? "Odeslat i tak" : "Odeslat odpovědi";
   }
+});
+
+addEventListener("pagehide", () => saveRemoteDraft(true));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") saveRemoteDraft(true);
+});
+
+// Admin přehled se načte až po kliknutí, běžní respondenti jeho kód nestahují.
+document.querySelector("#admin-open").addEventListener("click", async () => {
+  const { openAdmin } = await import("./admin.js");
+  openAdmin({ supabase, quizSlug: QUIZ_SLUG, escapeHtml });
 });
 
 document.querySelector("#restart").addEventListener("click", () => {
