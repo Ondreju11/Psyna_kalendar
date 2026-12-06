@@ -589,6 +589,69 @@ textarea {
   line-height: 28px;
 }
 
+/* Správné odpovědi po odeslání; otázky používají styly témat výše */
+.results {
+  display: grid;
+  gap: 24px;
+  padding-bottom: 48px;
+}
+
+.results-note {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--muted);
+}
+
+.result-lines {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.result-lines div {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: 12px;
+}
+
+.result-lines dt {
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--muted);
+}
+
+.result-lines dd {
+  margin: 0;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.result-key {
+  font-weight: 600;
+}
+
+.result-mark {
+  font-weight: 600;
+  color: var(--positive);
+}
+
+.result.is-wrong .result-mark {
+  color: var(--danger);
+}
+
+.result.is-right .q-no {
+  border-color: var(--positive);
+  background: var(--positive);
+  color: var(--on-pen);
+}
+
+@media (max-width: 480px) {
+  .result-lines div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
 .link-button {
   padding: 0;
   border: 0;

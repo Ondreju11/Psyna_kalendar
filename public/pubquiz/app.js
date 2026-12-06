@@ -27,6 +27,7 @@ const progressElement = document.querySelector("#progress");
 const progressCount = document.querySelector("#progress-count");
 const progressFill = document.querySelector("#progress-fill");
 const doneElement = document.querySelector("#done");
+const resultsElement = document.querySelector("#results");
 const introElement = document.querySelector(".intro");
 
 let questions = [];
@@ -194,12 +195,7 @@ function questionHtml(question, index) {
 
 // Otázky jdou v pořadí; každé nové téma začíná novou sekci.
 function renderQuiz() {
-  const rounds = [];
-  for (const question of questions) {
-    const round = rounds.at(-1);
-    if (round && round.topic === question.topic) round.items.push(question);
-    else rounds.push({ topic: question.topic, items: [question] });
-  }
+  const rounds = groupByTopic(questions);
 
   rounds.forEach((round, roundIndex) =>
     round.items.forEach((question, index) => {
@@ -319,6 +315,75 @@ function showDone() {
   window.scrollTo({ top: 0 });
 }
 
+function groupByTopic(items) {
+  const rounds = [];
+  for (const item of items) {
+    const round = rounds.at(-1);
+    if (round && round.topic === item.topic) round.items.push(item);
+    else rounds.push({ topic: item.topic, items: [item] });
+  }
+  return rounds;
+}
+
+// ✓ jen u automaticky uznané odpovědi; ✗ jen u ABCD, kde je to jisté.
+// Otevřené odpovědi ještě procházíme ručně a tipovačku vyhrává nejbližší odhad.
+function resultHtml(item, index) {
+  const optionText = (letter) => {
+    const option = item.options?.[LETTERS.indexOf(letter)];
+    return option ? `${letter}) ${option}` : letter;
+  };
+  const yours = item.answer
+    ? item.kind === "choice" ? optionText(item.answer) : item.answer
+    : item.dontKnow ? "Nevím" : "";
+  const state = item.correct ? "is-right" : item.kind === "choice" && item.answer ? "is-wrong" : "";
+  const mark = { "is-right": " ✓", "is-wrong": " ✗" }[state] ?? "";
+  return `
+    <li class="question result ${state}">
+      <span class="q-no" aria-hidden="true">${index}</span>
+      <div class="q-body">
+        <p class="prompt">${item.kind === "estimate" ? `<span class="tag">Tipovačka</span>` : ""}${escapeHtml(item.prompt)}</p>
+        <dl class="result-lines">
+          <div>
+            <dt>Tvoje odpověď</dt>
+            <dd>${yours ? escapeHtml(yours) : `<span class="muted">nevyplněno</span>`}<span class="result-mark">${mark}</span></dd>
+          </div>
+          <div>
+            <dt>Správně</dt>
+            <dd class="result-key">${escapeHtml(item.key ?? "")}</dd>
+          </div>
+        </dl>
+      </div>
+    </li>`;
+}
+
+async function loadResults(submissionId) {
+  resultsElement.hidden = false;
+  resultsElement.innerHTML = `<p class="load-state">Načítám správné odpovědi…</p>`;
+
+  const { data, error } = await supabase.rpc("get_quiz_results", { target_submission: submissionId });
+  if (error || !Array.isArray(data)) {
+    console.error("Failed to load results:", error);
+    resultsElement.innerHTML = `<p class="load-state" data-state="error">Správné odpovědi se nepodařilo načíst. Zkus prosím obnovit stránku.</p>`;
+    return;
+  }
+
+  resultsElement.innerHTML = `
+    <p class="results-note">✓ znamená, že odpověď prošla automatickou kontrolou. Otevřené odpovědi
+      ještě projdeme ručně, takže se počítá i správná odpověď napsaná jinak.</p>
+    ${groupByTopic(data)
+      .map(
+        (round, roundIndex) => `
+        <section class="round" aria-labelledby="result-round-${roundIndex}">
+          <header class="round-head">
+            <span class="round-no">Téma ${roundIndex + 1}</span>
+            <h2 id="result-round-${roundIndex}">${escapeHtml(round.topic)}</h2>
+          </header>
+          <ol class="questions">${round.items.map((item, index) => resultHtml(item, index + 1)).join("")}</ol>
+        </section>`,
+      )
+      .join("")}`;
+}
+
 async function loadQuestions() {
   const { data, error } = await supabase.rpc("get_quiz_questions", {
     target_quiz_slug: QUIZ_SLUG,
@@ -412,9 +477,11 @@ form.addEventListener("submit", async (event) => {
 
     remoteDirty = false;
     clearTimeout(remoteTimer);
-    writeStorage(DONE_KEY, true);
+    // Pro načtení správných odpovědí i po obnovení stránky.
+    writeStorage(DONE_KEY, draft.submissionId);
     writeStorage(DRAFT_KEY, null);
     showDone();
+    void loadResults(draft.submissionId);
   } catch (error) {
     console.error("Unexpected submit failure:", error);
     setStatus("Nepodařilo se připojit k serveru. Odpovědi zůstaly uložené, zkus to prosím znovu.", "error");
@@ -441,8 +508,11 @@ document.querySelector("#restart").addEventListener("click", () => {
   location.reload();
 });
 
-if (readStorage(DONE_KEY)) {
+const doneSubmission = readStorage(DONE_KEY);
+if (doneSubmission) {
   showDone();
+  // Kdo odeslal před zavedením přehledu, má uložené jen true a odpovědi neuvidí.
+  if (typeof doneSubmission === "string") void loadResults(doneSubmission);
 } else {
   void loadQuestions();
 }
