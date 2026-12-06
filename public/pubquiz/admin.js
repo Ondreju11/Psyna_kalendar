@@ -184,7 +184,7 @@ function render({ questions, respondents, answers }) {
                       : number(row.deviation, 2)
                     : (DIFFICULTY[row.difficulty] ?? "")
                 }</td>
-                <td>${[row.guessed && "hádal/a", row.unclear && "nejasné"].filter(Boolean).join(", ")}</td>
+                <td>${[row.dontKnow && "neví", row.guessed && "hádal/a", row.unclear && "nejasné"].filter(Boolean).join(", ")}</td>
                 <td>${e(row.comment ?? "")}</td>
               </tr>`,
               )
@@ -219,6 +219,7 @@ function render({ questions, respondents, answers }) {
                 question.kind === "estimate"
                   ? `<span>medián odchylky ${number(question.medianDeviation, 2)}</span>`
                   : `<span>obtížnost ${number(question.difficulty)} z 3</span>
+                     <span>neví ${question.dontKnow ?? 0}</span>
                      <span>hádalo ${question.guessed} (správně ${question.guessedCorrect})</span>`
               }
               <span>nejasné ${question.unclear}</span>

@@ -75,8 +75,10 @@ function parseEstimate(value) {
   return /^-?\d+(\.\d+)?$/.test(normalized) ? normalized : null;
 }
 
+// Zaškrtnuté „Nevím“ je taky odpověď, aby se na otázku neupozorňovalo jako na prázdnou.
 function isAnswered(question) {
-  return String(draft.answers[question.no]?.answer ?? "").trim() !== "";
+  const saved = draft.answers[question.no];
+  return String(saved?.answer ?? "").trim() !== "" || Boolean(saved?.dontKnow);
 }
 
 function setStatus(message, state = "") {
@@ -138,7 +140,7 @@ function feedbackHtml(question, saved) {
   ).join("");
 
   // U tipovačky se hádá vždycky a obtížnost ukáže přesnost odhadů,
-  // proto tam obtížnost ani "hádal/a jsem" není.
+  // proto tam obtížnost, "nevím" ani "hádal/a jsem" není.
   const ratings =
     question.kind === "estimate"
       ? ""
@@ -146,6 +148,7 @@ function feedbackHtml(question, saved) {
           <span aria-hidden="true">Obtížnost</span>
           <span class="segments-group">${difficulty}</span>
         </div>
+        <label class="flag"><input type="checkbox" data-field="dontKnow" ${saved.dontKnow ? "checked" : ""} /> Nevím</label>
         <label class="flag"><input type="checkbox" data-field="guessed" ${saved.guessed ? "checked" : ""} /> Hádal/a jsem</label>`;
 
   return `
@@ -256,6 +259,7 @@ function buildAnswers(onlyTouched) {
         no: question.no,
         answer,
         difficulty: question.kind !== "estimate" ? (saved.difficulty ?? null) : null,
+        dont_know: question.kind !== "estimate" && Boolean(saved.dontKnow),
         guessed: question.kind !== "estimate" && Boolean(saved.guessed),
         unclear: Boolean(saved.unclear),
         comment: String(saved.comment ?? "").trim(),
@@ -300,8 +304,8 @@ function onFieldChange(event) {
   else if (field === "difficulty") entry[field] = Number(event.target.value);
   else entry[field] = event.target.value;
 
-  if (field === "answer") {
-    item.classList.toggle("is-answered", String(entry.answer).trim() !== "");
+  if (field === "answer" || field === "dontKnow") {
+    item.classList.toggle("is-answered", isAnswered({ no: item.dataset.no }));
   }
   saveDraft();
 }
